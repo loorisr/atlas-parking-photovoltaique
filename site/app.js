@@ -250,7 +250,7 @@ const RESERVES = {
   seuil: () => "Sa surface est proche de 1 500 m² : une mesure sur place peut changer la réponse.",
   grand: () => "Sa surface est proche de 10 000 m² : une mesure sur place peut changer l’échéance.",
   arbres: (p) => `Les arbres couvrent ${p.arbres} % du contour. À partir de la moitié, bien répartis, ils peuvent dispenser d’ombrières.`,
-  couvert: (p) => `Un toit couvre déjà ${p.couvert} % du parking. Si ce sont des ombrières solaires, elles comptent dans l’obligation.`,
+  couvert: (p) => `Le relevé montre un toit ou un étage sur ${p.couvert} % du contour. Des ombrières solaires comptent dans l’obligation ; un bâtiment ou un parking à étages change la surface à retenir.`,
   place: (p) => `L’implantation type ne couvre que ${nombre(100 * partMax(p, hypotheses))} % du parking, sous la moitié demandée. Il faudrait couvrir aussi des allées, ou ajouter des arbres.`,
   releve: () => "Le relevé laser est incomplet ici : des arbres ou des ombrières ont pu échapper au calcul.",
 };
@@ -287,7 +287,7 @@ function choisir(id) {
   $("#releves").innerHTML = [
     ["Places qui tiennent sous des ombrières", nombre(p.places)],
     ["Arbres", `${p.arbres} %`],
-    ["Déjà sous un toit", `${p.couvert} %`],
+    ["Toit ou étage", `${p.couvert} %`],
     ...(p.places ? [["Ombrières penchées vers", ORIENTATIONS[Math.round(p.vers / 45) % 8]], ["Soleil reçu", `${nombre(p.irr)} kWh/m² par an`]] : []),
   ].map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("");
 

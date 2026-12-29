@@ -40,6 +40,7 @@ Le climat, le relief, les relevés laser et le calcul des ombres viennent de l'o
 - **« Probablement concerné » n'est pas un avis juridique.** La surface de la loi exclut les espaces verts et les zones de livraison, et peut réunir des contours voisins. Les parkings en concession suivent la date de leur contrat. Des délais et des dispenses existent.
 - Le tracé réel des places n'est pas connu : l'implantation est indicative.
 - Un auvent sans panneaux ressemble à une ombrière solaire, un poids lourd garé peut passer pour un arbre, et un parking en étage pour un toit. Un contour couvert à plus de 60 % est écarté.
+- Certains contours de la BD TOPO sont anciens : un bâtiment a pu remplacer une partie du parking.
 - Le budget, le raccordement, la neige et le sol ne sont pas étudiés.
 - La BD TOPO convient bien en Savoie. En Haute-Savoie, plus de la moitié de ses parkings ont un contour « fictif » : il faudra une autre source, par exemple OpenStreetMap.
 
