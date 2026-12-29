@@ -18,7 +18,7 @@ from cadastre_solaire import noyaux, soleil, sources
 from cadastre_solaire.config import Parametres
 from shapely.geometry import shape
 
-from . import calcul, donnees, ensoleillement, ombrieres, publication, relief
+from . import calcul, donnees, ensoleillement, ombrieres, osm, publication, relief
 from .ombrieres import PAS
 
 ANNEES = (2012, 2021)  # dix ans ; les fichiers annuels d'ERA5 s'arrêtent là
@@ -97,7 +97,7 @@ def estimer(etat: Etat, parking: dict) -> dict:
     dedans, vide = shapely.contains_xy(geo, gx, gy), np.zeros((lignes, colonnes), bool)
     pose = ombrieres.disposer(ombrieres.Occupation(dedans, vide, vide, vide), geo, x0, y0)
     sortie = {"id": parking["id"], "nom": parking["nom"], "genre": parking["genre"], "geo": geo,
-              "surface": round(geo.area), "places": 0, "irr": 0}
+              "osm": parking.get("osm", False), "surface": round(geo.area), "places": 0, "irr": 0}
     if not pose:
         return sortie
     p = etat.p
@@ -144,7 +144,8 @@ def executer(cache: Path, sortie: Path, processus: int, departements: list[str] 
     noms = {o["properties"]["code"]: o["properties"]["nom"] for o in objets}
     communes = [(o["properties"]["code"], shapely.make_valid(
         shapely.transform(shape(o["geometry"]), toits.VERS_L93.transform, interleaved=False))) for o in objets]
-    tous = [p for p in donnees.parkings_france(cache) if p["geo"].area >= calcul.SURFACE_MIN]
+    tous = [p for p in osm.completer(donnees.parkings_france(cache), *osm.contours(cache))
+            if p["geo"].area >= calcul.SURFACE_MIN]
     codes = rattacher(tous, communes)
     retenus = [p | {"commune": c} for p, c in zip(tous, codes) if c]
     print(f"{len(retenus)} parkings de {calcul.SURFACE_MIN:.0f} m² ou plus dans {len(voulus)} départements", flush=True)

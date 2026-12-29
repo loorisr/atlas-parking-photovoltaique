@@ -15,6 +15,8 @@ dependencies = [
   # Ensoleillement ERA5, lu directement dans les archives d'Open-Meteo sur AWS
   "omfiles>=1.2",
   "s3fs",
+  # Contours OpenStreetMap, lus dans Overture Maps
+  "pyarrow>=17",
 ]
 
 [project.optional-dependencies]

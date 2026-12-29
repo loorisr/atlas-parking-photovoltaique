@@ -189,7 +189,7 @@ function wmts(couche, format) {
 
 function creerCarte() {
   const [[o, s], [e, n]] = boiteFrance();
-  const source = "© <a href='https://geoservices.ign.fr/'>IGN</a>, <a href='https://www.cmsaf.eu/'>EUMETSAT</a>, <a href='https://www.copernicus.eu/'>Copernicus</a>";
+  const source = "© <a href='https://geoservices.ign.fr/'>IGN</a>, <a href='https://www.cmsaf.eu/'>EUMETSAT</a>, <a href='https://www.copernicus.eu/'>Copernicus</a>, contributeurs d’<a href='https://www.openstreetmap.org/copyright'>OpenStreetMap</a>";
   const vide = { type: "FeatureCollection", features: [] };
   const { id, lon, lat, surface } = france.points;
   const points = id.map((num, i) => ({
@@ -395,6 +395,7 @@ async function choisir(id) {
     ["Places qui tiennent sous des ombrières", nombre(p.places)],
     ...(p.precision === "lidar" ? [["Arbres", `${p.arbres} %`], ["Toit ou étage", `${p.couvert} %`]] : []),
     ...(p.places ? [["Ombrières penchées vers", ORIENTATIONS[Math.round(p.vers / 45) % 8]], ["Soleil reçu", `${nombre(p.irr)} kWh/m² par an`]] : []),
+    ["Contour", p.osm ? "OpenStreetMap" : "IGN"],
   ].map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("");
 
   $("#installation").hidden = !p.places;

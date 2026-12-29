@@ -14,7 +14,7 @@ Deux précisions cohabitent :
 | Ensoleillement | ERA5, 2012 à 2021 | SARAH-3, 2014 à 2023 |
 | Files dessinées sur la carte | non | oui |
 
-En Savoie, où les deux existent, l'estimation haute dépasse le calcul complet de 14 % au total. L'écart est de 6 % pour un parking médian, et de plus de 20 % pour un parking sur quatre.
+En Savoie, où les deux existent, l'estimation haute dépasse le calcul complet de 13 % au total. L'écart est de 6 % pour un parking médian, et de plus de 20 % pour un parking sur quatre.
 
 ## Voir le site
 
@@ -45,7 +45,7 @@ Le climat, le relief, les relevés laser et le calcul des ombres viennent de l'o
 
 ## Méthode du calcul complet
 
-1. **Contours** : parkings de la BD TOPO de l'IGN, sans les parkings souterrains ou couverts.
+1. **Contours** : parkings de la BD TOPO de l'IGN, sans les parkings souterrains ou couverts. Pour un parking sur trois, l'IGN ne donne qu'un point. L'outil prend alors le contour OpenStreetMap qui contient ce point, ou qui passe à moins de 10 m. Il écarte les parkings souterrains, en étage, couverts ou au bord d'une rue.
 2. **Occupation** : le relevé laser LiDAR HD au pas de 50 cm sépare ce qui dépasse 3 m en deux groupes. Une surface lisse de 30 m² ou plus est un toit (ombrière, auvent, bâtiment) ; le reste est compté comme arbre.
 3. **Implantation** : des files de places de 2,5 × 5 m, dos à dos, séparées par des allées de 6 m. L'outil essaie les directions des grands côtés du parking et tous les décalages. Une place où une voiture était garée pendant le relevé compte double, ce qui aide à retrouver les vraies rangées.
 4. **Production** : ombrières à 4 m du sol, penchées de 10°, 210 Wc par m², 20 % de pertes. L'ombre des arbres, des bâtiments et des montagnes est calculée place par place.
@@ -59,7 +59,9 @@ Le climat, le relief, les relevés laser et le calcul des ombres viennent de l'o
 - Les très grands contours sont souvent des aires de stockage (véhicules neufs, camions, terminal de port), que la loi ne vise pas forcément.
 - Certains contours de la BD TOPO sont anciens : un bâtiment a pu remplacer une partie du parking.
 - Le budget, le raccordement, la neige et le sol ne sont pas étudiés.
-- Environ 31 000 parkings, soit plus d'un sur trois, n'ont pas de vrai contour dans la BD TOPO : un simple carré de 25 m². Ils manquent sur le site. La Haute-Savoie est très touchée, avec plus de la moitié de ses parkings. Il faudra une autre source, par exemple OpenStreetMap.
+- 30 882 parkings n'ont pas de vrai contour dans la BD TOPO : un simple carré de 25 m². OpenStreetMap en donne un à 18 625 d'entre eux, dont 15 283 font 500 m² ou plus et sont sur le site. Les autres manquent.
+- Un parking absent de la BD TOPO manque aussi. OpenStreetMap dessine environ 47 000 autres parkings de plus de 1 500 m² en France, dont une partie est privée. Ils ne sont pas repris ici.
+- Quand l'IGN et OpenStreetMap dessinent le même parking, la surface est presque la même en général : le rapport médian est de 0,99, et la moitié des cas se situe entre 0,86 et 1,12.
 - ERA5 a une maille de 25 km. Dans les Alpes, il s'écarte du satellite de moins de 5 % en sept points sur huit, et de 10 % au plus.
 
 ## Tests
@@ -71,4 +73,4 @@ Le climat, le relief, les relevés laser et le calcul des ombres viennent de l'o
 
 ## Licence
 
-[CC BY-NC-SA 4.0](LICENSE), comme l'atlas des toits. Les bibliothèques de `site/vendor` gardent leur propre licence.
+[CC BY-NC-SA 4.0](LICENSE) pour le code, comme l'atlas des toits. Les données de `site/data` contiennent des contours © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) : elles sont sous licence [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), qui permet leur réutilisation, même commerciale. Les bibliothèques de `site/vendor` gardent leur propre licence.

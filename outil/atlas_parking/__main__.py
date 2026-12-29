@@ -11,7 +11,7 @@ import shapely
 from cadastre_solaire.__main__ import Projet
 from cadastre_solaire.config import lire_territoire
 
-from . import calcul, donnees, publication
+from . import calcul, donnees, osm, publication
 
 _ctx = None
 
@@ -25,7 +25,7 @@ def executer(territoire: Path, cache: Path, sortie: Path, processus: int) -> Non
     global _ctx
     projet = Projet(lire_territoire(territoire), cache, sortie, processus)
     shapely.prepare(projet.union)
-    retenus = [p for p in donnees.parkings(cache, projet.union.bounds)
+    retenus = [p for p in osm.completer(donnees.parkings(cache, projet.union.bounds), *osm.contours(cache))
                if p["geo"].area >= calcul.SURFACE_MIN and projet.union.contains(p["geo"].representative_point())]
     print(f"{projet.t.nom} : {len(retenus)} parkings de {calcul.SURFACE_MIN:.0f} m² ou plus", flush=True)
     _ctx = projet.contexte

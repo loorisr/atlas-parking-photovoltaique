@@ -41,7 +41,7 @@ def traiter(ctx, parking: dict, surface: np.ndarray, terrain: np.ndarray) -> dic
         return None
     sortie = {
         "id": parking["id"], "commune": lieu.code, "nom": parking["nom"], "genre": parking["genre"], "geo": geo,
-        "surface": round(geo.area), "couvert": round(100 * couvert), "arbres": round(100 * arbres),
+        "osm": parking.get("osm", False), "surface": round(geo.area), "couvert": round(100 * couvert), "arbres": round(100 * arbres),
         "releve": round(100 * float((surface[dedans] > -500).mean())) if dedans.any() else 0,
         "places": 0, "files": [], "mois": [0] * 12, "irr": 0,
     }
