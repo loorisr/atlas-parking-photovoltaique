@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Atlas parking photovoltaïque</title>
+  <meta name="description" content="Quels parkings sont concernés par l’obligation d’ombrières solaires, et que pourraient-ils produire ?">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1a24" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="icone.svg" type="image/svg+xml">
+  <link rel="preload" href="vendor/instrument-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg hidden aria-hidden="true"><symbol id="i-loupe" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></symbol><symbol id="i-retour" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol><symbol id="i-lien" viewBox="0 0 24 24"><path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13"/><path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11"/><path d="m9 15 6-6"/></symbol><symbol id="i-croix" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol></svg>
+
+  <div id="cadre">
+    <div id="carte" role="region" aria-label="Carte des parkings"></div>
+    <div id="outils">
+      <div class="segments" role="group" aria-label="Fond de carte">
+        <button type="button" data-fond="photo" aria-pressed="true">Photo</button>
+        <button type="button" data-fond="plan" aria-pressed="false">Plan</button>
+      </div>
+    </div>
+  </div>
+
+  <main id="volet">
+    <header class="entete">
+      <p class="marque"><img src="icone.svg" alt="" width="36" height="36"><span>Atlas parking photovoltaïque<small id="territoire">Prototype</small></span></p>
+      <form id="recherche" role="search" autocomplete="off">
+        <label for="adresse" class="cache">Adresse ou commune</label>
+        <div class="champ">
+          <svg><use href="#i-loupe"/></svg>
+          <input id="adresse" type="search" role="combobox" aria-expanded="false" aria-controls="propositions"
+                 aria-autocomplete="list" placeholder="Cherchez une adresse" enterkeyhint="search">
+        </div>
+        <ul id="propositions" role="listbox" aria-label="Adresses proposées" hidden></ul>
+      </form>
+    </header>
+
+    <div id="contenu" tabindex="-1">
+      <section id="accueil">
+        <h1>Ce parking doit-il se couvrir de solaire ?</h1>
+        <p>La loi demande de l’ombre sur la moitié des parkings extérieurs de plus de 1 500 m², avec des panneaux solaires. Touchez un parking pour voir s’il est probablement concerné, et ce qu’il produirait.</p>
+        <dl id="bilan" class="chiffres"></dl>
+        <p class="aide">En couvrant la moitié de chaque parking concerné, ou tout ce qui tient si la place manque.</p>
+        <fieldset id="filtres">
+          <legend>Échéance probable</legend>
+          <label><input type="checkbox" value="2026" checked><i></i><span>1<sup>er</sup> juillet 2026 : 10 000 m² et plus</span><b></b></label>
+          <label><input type="checkbox" value="2028" checked><i></i><span>1<sup>er</sup> juillet 2028 : plus de 1 500 m²</span><b></b></label>
+          <label><input type="checkbox" value="aucune" checked><i></i><span>Pas d’échéance : de 500 à 1 500 m²</span><b></b></label>
+        </fieldset>
+        <h2 class="petit">Production possible par commune <span class="unite">GWh par an</span></h2>
+        <ol id="communes"></ol>
+        <button type="button" class="lien" id="plus"></button>
+      </section>
+
+      <section id="fiche" hidden>
+        <div class="titre">
+          <button type="button" class="icone" id="retour" aria-label="Choisir un autre parking"><svg><use href="#i-retour"/></svg></button>
+          <div><h2 id="titre"></h2><p id="sous-titre"></p></div>
+          <button type="button" class="icone" id="partager" aria-label="Copier le lien" title="Copier le lien"><svg><use href="#i-lien"/></svg></button>
+        </div>
+        <div id="verdict"><i></i><div><h3></h3><p></p></div></div>
+        <div id="installation">
+          <label for="part"><span>Ombrières solaires</span><output id="part-valeur" for="part"></output></label>
+          <input type="range" id="part" min="0" step="1" aria-describedby="conseil">
+          <p id="conseil"></p>
+          <dl id="essentiel" class="chiffres"></dl>
+        </div>
+        <p id="impossible" class="alerte" hidden>Aucune ombrière de quatre places ne tient dans ce contour : il est trop étroit ou déjà occupé.</p>
+        <div id="a-verifier">
+          <h3>À vérifier pour ce parking</h3>
+          <ul></ul>
+        </div>
+        <h3>Ce que montrent les relevés</h3>
+        <dl id="releves"></dl>
+        <p class="aide">Les rectangles sur la carte sont une implantation type, avec des places de 2,5 × 5 m et des allées de 6 m. Le tracé réel des places n’est pas connu.</p>
+      </section>
+
+      <footer>
+        <button type="button" class="lien" id="ouvrir-methode">Méthode, règles et limites</button>
+        <p id="mise-a-jour"></p>
+        <p>© 2026 loorisr, licence <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.fr" rel="license noopener">CC BY-NC-SA 4.0</a></p>
+      </footer>
+    </div>
+  </main>
+
+  <p id="message" role="status"></p>
+
+  <dialog id="methode" aria-labelledby="methode-titre">
+    <form method="dialog"><button class="icone" aria-label="Fermer"><svg><use href="#i-croix"/></svg></button></form>
+    <h2 id="methode-titre">Méthode, règles et limites</h2>
+    <p>Ce prototype donne des ordres de grandeur. Il ne dit pas si un propriétaire respecte la loi.</p>
+    <h3>Ce que demande la loi</h3>
+    <ul>
+      <li>Un parking extérieur de plus de 1 500 m² doit avoir des ombrières solaires sur au moins la moitié de sa surface : depuis le 1<sup>er</sup> juillet 2026 à partir de 10 000 m², au 1<sup>er</sup> juillet 2028 pour les autres.</li>
+      <li>Des arbres peuvent remplacer une partie des ombrières, si celles-ci couvrent au moins 17,5 % du parking.</li>
+      <li>Les parkings en concession ou en délégation de service public suivent la date de leur contrat, et non leur surface.</li>
+      <li>Un délai ou une dispense sont possibles : contrat d’achat de panneaux, site protégé, contrainte technique, coût excessif, arbres qui ombragent déjà la moitié du parking.</li>
+    </ul>
+    <p>Textes expliqués : <a href="https://www.photovoltaique.info/fr/preparer-un-projet/quel-type-de-projet/obligations-de-solarisation/obligation-de-solarisation-des-parcs-de-stationnement-exterieurs/" rel="noopener">photovoltaique.info</a> et <a href="https://www.justice.fr/fiche/ombrage-parcs-stationnement-existants-1-500" rel="noopener">justice.fr</a>.</p>
+    <h3>Implantation des ombrières</h3>
+    <p>Le relevé laser LiDAR HD de l’IGN, au pas de 50 cm, montre les arbres, les bâtiments et les ombrières déjà en place. L’outil pose ailleurs des files de places dos à dos séparées par des allées, dans l’orientation qui en place le plus. Les voitures visibles dans le relevé aident à retrouver les vraies rangées.</p>
+    <h3>Production</h3>
+    <p>Les ombrières sont penchées de <span data-inclinaison></span>, à 4 m du sol, avec <span data-wc></span> par m². Pour chaque place, l’outil cherche ce qui masque le soleil dans 60 directions, arbres et bâtiments à moins de 120 m, puis montagnes jusqu’à 40 km. Le rayonnement est mesuré par satellite <span data-annees></span>. Les pertes comptent pour <span data-pertes></span>.</p>
+    <h3>Limites</h3>
+    <ul>
+      <li>La surface vient des contours de l’IGN. Celle de la loi exclut les espaces verts et les zones de livraison, et peut réunir plusieurs contours voisins.</li>
+      <li>Les ombrières et arbres apparus depuis le relevé laser manquent. Un auvent sans panneaux ressemble à une ombrière solaire.</li>
+      <li>Un poids lourd garé pendant le relevé peut passer pour un arbre.</li>
+      <li>La neige, le sol, les réseaux enterrés, le raccordement et le budget ne sont pas étudiés.</li>
+    </ul>
+    <h3>Sources</h3>
+    <ul>
+      <li>LiDAR HD, BD TOPO®, BD ALTI®, BD ORTHO® et Plan IGN : IGN, Licence Ouverte 2.0.</li>
+      <li>Rayonnement : EUMETSAT CM SAF, SARAH-3. Fourni par Open-Meteo, CC BY 4.0.</li>
+      <li>Relief hors de France : Copernicus DEM GLO-30, © DLR e.V. 2010-2014 et © Airbus Defence and Space GmbH 2014-2018, fourni par l’Union européenne et l’ESA dans le cadre de COPERNICUS.</li>
+      <li>Adresses : Base Adresse Nationale, service de géocodage de l’IGN. Votre recherche lui est transmise.</li>
+      <li>Communes : geo.api.gouv.fr.</li>
+    </ul>
+  </dialog>
+  <noscript>Ce site a besoin de JavaScript pour afficher la carte.</noscript>
+</body>
+</html>

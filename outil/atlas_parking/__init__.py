@@ -1,0 +1,1 @@
+"""Potentiel solaire des parkings."""

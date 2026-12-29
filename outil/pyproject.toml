@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atlas-parking"
+version = "0.1.0"
+description = "Estime le potentiel solaire des parkings et produit les données du site"
+requires-python = ">=3.11"
+license = "CC-BY-NC-SA-4.0"
+dependencies = [
+  # Climat, relief, relevés laser et calcul des ombres : même code que l'atlas des toits, à une version figée
+  "cadastre-solaire @ git+https://github.com/loorisr/atlas-toit-photovoltaique@6ed80f633414014491c17b49a590db27840442dc#subdirectory=outil",
+  "scipy>=1.11",
+]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+atlas-parking = "atlas_parking.__main__:main"
+
+[tool.setuptools]
+packages = ["atlas_parking"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
