@@ -139,15 +139,15 @@ def rattacher(parkings: list[dict], communes: list[tuple[str, object]]) -> list[
 def executer(cache: Path, sortie: Path, processus: int, departements: list[str] | None = None) -> None:
     global _e
     voulus = departements or DEPARTEMENTS
-    with ThreadPoolExecutor(4) as fils:
-        objets = [o for d in fils.map(lambda d: sources.communes(cache, [d], None, []), voulus) for o in d]
+    with ThreadPoolExecutor(4) as fils:  # toute la France, pour bien rattacher les parkings à cheval sur deux départements
+        objets = [o for d in fils.map(lambda d: sources.communes(cache, [d], None, []), DEPARTEMENTS) for o in d]
     noms = {o["properties"]["code"]: o["properties"]["nom"] for o in objets}
     communes = [(o["properties"]["code"], shapely.make_valid(
         shapely.transform(shape(o["geometry"]), toits.VERS_L93.transform, interleaved=False))) for o in objets]
-    tous = [p for p in osm.completer(donnees.parkings_france(cache), *osm.contours(cache))
+    tous = [p for p in osm.enrichir(donnees.parkings_france(cache), cache)
             if p["geo"].area >= calcul.SURFACE_MIN]
     codes = rattacher(tous, communes)
-    retenus = [p | {"commune": c} for p, c in zip(tous, codes) if c]
+    retenus = [p | {"commune": c} for p, c in zip(tous, codes) if c and publication.departement(c) in voulus]
     print(f"{len(retenus)} parkings de {calcul.SURFACE_MIN:.0f} m² ou plus dans {len(voulus)} départements", flush=True)
     _e = Etat(cache, processus)
     print("  climat et relief prêts", flush=True)

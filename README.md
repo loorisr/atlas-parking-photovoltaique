@@ -14,7 +14,7 @@ Deux précisions cohabitent :
 | Ensoleillement | ERA5, 2012 à 2021 | SARAH-3, 2014 à 2023 |
 | Files dessinées sur la carte | non | oui |
 
-En Savoie, où les deux existent, l'estimation haute dépasse le calcul complet de 13 % au total. L'écart est de 6 % pour un parking médian, et de plus de 20 % pour un parking sur quatre.
+En Savoie, où les deux existent, l'estimation haute dépasse le calcul complet de 12 % au total. L'écart est de 5 % pour un parking médian, et de plus de 20 % pour un parking sur quatre.
 
 ## Voir le site
 
@@ -45,7 +45,7 @@ Le climat, le relief, les relevés laser et le calcul des ombres viennent de l'o
 
 ## Méthode du calcul complet
 
-1. **Contours** : parkings de la BD TOPO de l'IGN, sans les parkings souterrains ou couverts. Pour un parking sur trois, l'IGN ne donne qu'un point. L'outil prend alors le contour OpenStreetMap qui contient ce point, ou qui passe à moins de 10 m. Il écarte les parkings souterrains, en étage, couverts ou au bord d'une rue.
+1. **Contours** : parkings de la BD TOPO de l'IGN, sans les parkings souterrains ou couverts. Pour un parking sur trois, l'IGN ne donne qu'un point. L'outil prend alors le contour OpenStreetMap qui contient ce point, ou qui passe à moins de 10 m. Il ajoute aussi les parkings OpenStreetMap de plus de 1 500 m² que l'IGN ignore. Il écarte les parkings souterrains, en étage, couverts ou au bord d'une rue, et réunit les contours OpenStreetMap qui se touchent.
 2. **Occupation** : le relevé laser LiDAR HD au pas de 50 cm sépare ce qui dépasse 3 m en deux groupes. Une surface lisse de 30 m² ou plus est un toit (ombrière, auvent, bâtiment) ; le reste est compté comme arbre.
 3. **Implantation** : des files de places de 2,5 × 5 m, dos à dos, séparées par des allées de 6 m. L'outil essaie les directions des grands côtés du parking et tous les décalages. Une place où une voiture était garée pendant le relevé compte double, ce qui aide à retrouver les vraies rangées.
 4. **Production** : ombrières à 4 m du sol, penchées de 10°, 210 Wc par m², 20 % de pertes. L'ombre des arbres, des bâtiments et des montagnes est calculée place par place.
@@ -59,8 +59,11 @@ Le climat, le relief, les relevés laser et le calcul des ombres viennent de l'o
 - Les très grands contours sont souvent des aires de stockage (véhicules neufs, camions, terminal de port), que la loi ne vise pas forcément.
 - Certains contours de la BD TOPO sont anciens : un bâtiment a pu remplacer une partie du parking.
 - Le budget, le raccordement, la neige et le sol ne sont pas étudiés.
-- 30 882 parkings n'ont pas de vrai contour dans la BD TOPO : un simple carré de 25 m². OpenStreetMap en donne un à 18 625 d'entre eux, dont 15 283 font 500 m² ou plus et sont sur le site. Les autres manquent.
-- Un parking absent de la BD TOPO manque aussi. OpenStreetMap dessine environ 47 000 autres parkings de plus de 1 500 m² en France, dont une partie est privée. Ils ne sont pas repris ici.
+- 30 882 parkings n'ont pas de vrai contour dans la BD TOPO : un simple carré de 25 m². OpenStreetMap en donne un à environ 18 600 d'entre eux, dont 15 267 font 500 m² ou plus et sont sur le site. Les autres manquent.
+- 47 736 parkings de plus de 1 500 m² viennent seulement d'OpenStreetMap. Les parkings en herbe ou fermés n'ont pas été ajoutés, quand OpenStreetMap le précise. En dessous de cette taille, un parking que l'IGN ignore manque sur le site.
+- OpenStreetMap ne dit pas toujours à quoi sert un parking : résidence privée, dépôt de camions, pré ouvert lors d'événements. La loi peut ne pas s'appliquer.
+- Deux contours OpenStreetMap qui se touchent sont comptés comme un seul parking, même s'ils ont deux propriétaires. Dès qu'un espace les sépare, ils restent distincts.
+- Certains contours englobent un bâtiment. En Savoie, le relevé laser y trouve un toit sur 2 % de la surface, comme dans les contours de l'IGN.
 - Quand l'IGN et OpenStreetMap dessinent le même parking, la surface est presque la même en général : le rapport médian est de 0,99, et la moitié des cas se situe entre 0,86 et 1,12.
 - ERA5 a une maille de 25 km. Dans les Alpes, il s'écarte du satellite de moins de 5 % en sept points sur huit, et de 10 % au plus.
 

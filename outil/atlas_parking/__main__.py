@@ -25,7 +25,7 @@ def executer(territoire: Path, cache: Path, sortie: Path, processus: int) -> Non
     global _ctx
     projet = Projet(lire_territoire(territoire), cache, sortie, processus)
     shapely.prepare(projet.union)
-    retenus = [p for p in osm.completer(donnees.parkings(cache, projet.union.bounds), *osm.contours(cache))
+    retenus = [p for p in osm.enrichir(donnees.parkings(cache, projet.union.bounds), cache)
                if p["geo"].area >= calcul.SURFACE_MIN and projet.union.contains(p["geo"].representative_point())]
     print(f"{projet.t.nom} : {len(retenus)} parkings de {calcul.SURFACE_MIN:.0f} m² ou plus", flush=True)
     _ctx = projet.contexte
