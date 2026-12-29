@@ -8,13 +8,13 @@ Deux précisions cohabitent :
 
 | | Estimation haute | Calcul complet |
 |---|---|---|
-| Où | toute la métropole | Savoie, pour l'instant |
+| Où | toute la métropole | Savoie, Haute-Savoie et Ain, pour l'instant |
 | Arbres, bâtiments voisins, ombrières déjà posées | ignorés | lus dans le relevé laser LiDAR HD |
 | Ombre des montagnes | oui (Copernicus GLO-30) | oui (BD ALTI, puis GLO-30) |
 | Ensoleillement | ERA5, 2012 à 2021 | SARAH-3, 2014 à 2023 |
 | Files dessinées sur la carte | non | oui |
 
-En Savoie, où les deux existent, l'estimation haute dépasse le calcul complet de 12 % au total. L'écart est de 5 % pour un parking médian, et de plus de 20 % pour un parking sur quatre.
+Dans ces trois départements, l'estimation haute dépasse le calcul complet de 9 % au total : 12 % en Savoie, 10 % en Haute-Savoie, 6 % dans l'Ain. L'écart est de 4 % pour un parking médian, et de plus de 20 % pour un parking sur cinq.
 
 ## Voir le site
 

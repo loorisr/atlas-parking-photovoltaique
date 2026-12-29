@@ -101,7 +101,7 @@ function afficherTerritoire(communes = []) {
   ]);
   $("#precision").textContent = laser.length === deps.length
     ? "Calculé avec le relevé laser : arbres, bâtiments voisins et ombrières déjà posées sont pris en compte."
-    : `Estimation haute : les arbres, les bâtiments voisins et les ombrières déjà posées ne sont pas pris en compte${laser.length ? `, sauf en ${laser.map((d) => d.nom).join(", ")}` : ""}.`;
+    : `Estimation haute : les arbres, les bâtiments voisins et les ombrières déjà posées ne sont pas pris en compte${laser.length ? `, sauf dans ces départements : ${new Intl.ListFormat("fr").format(laser.map((d) => d.nom))}` : ""}.`;
   document.querySelectorAll("#filtres label").forEach((l, k) => {
     l.querySelector("i").style.background = TEINTES[l.querySelector("input").value];
     l.querySelector("b").textContent = nombre(somme(deps.map((d) => d.n[k])));
