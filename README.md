@@ -18,7 +18,9 @@ En Savoie, où les deux existent, l'estimation haute dépasse le calcul complet 
 
 ## Voir le site
 
-Le site est fait de fichiers statiques, sans étape de construction. Depuis une copie du dépôt :
+Le site est publié sur <https://loorisr.github.io/atlas-parking-photovoltaique/> à chaque envoi sur `main`, si GitHub Pages est activé (Settings → Pages → Source : GitHub Actions).
+
+Il est fait de fichiers statiques, sans étape de construction. Pour l'ouvrir depuis une copie du dépôt :
 
 ```bash
 python3 -m http.server --directory site 8000
