@@ -12,6 +12,9 @@ dependencies = [
   # Climat, relief, relevés laser et calcul des ombres : même code que l'atlas des toits, à une version figée
   "cadastre-solaire @ git+https://github.com/loorisr/atlas-toit-photovoltaique@6ed80f633414014491c17b49a590db27840442dc#subdirectory=outil",
   "scipy>=1.11",
+  # Ensoleillement ERA5, lu directement dans les archives d'Open-Meteo sur AWS
+  "omfiles>=1.2",
+  "s3fs",
 ]
 
 [project.optional-dependencies]

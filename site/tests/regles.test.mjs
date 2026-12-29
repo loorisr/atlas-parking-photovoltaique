@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contourFile, echeance, filesEquipees, partMax, placesPour, reserves, simuler } from "../regles.js";
+import { completer, contourFile, echeance, filesEquipees, partMax, placesPour, reserves, simuler } from "../regles.js";
 
 const H = { place: [2.5, 5], wc_m2: 210, ratio_performance: 0.8 };
 const parking = (v = {}) => ({
@@ -48,4 +48,16 @@ test("une file de 10 places mesure 25 × 5 m et part dans la bonne direction", (
   assert.ok(Math.abs(m(c[0], c[1]) - 25) < 0.05 && Math.abs(m(c[1], c[2]) - 5) < 0.02);
   assert.ok(c[1][0] > c[0][0] && c[2][1] < c[1][1]);
   assert.deepEqual(c[0], c[4]);
+});
+
+test("une estimation sans relevé laser se simule comme une seule file, et se signale", () => {
+  const p = completer({ precision: "simple", surface: 2000, places: 100, irr: 1000, point: [5.9, 45.6] });
+  const h = { place: [2.5, 5], wc_m2: 210, ratio_performance: 0.8 };
+  const s = simuler(p, placesPour(p, 0.5, h), h);
+  assert.equal(s.places, 80);
+  assert.ok(Math.abs(s.kwh - 80 * 12.5 * 0.21 * 1000 * 0.8) < 1e-6);
+  assert.equal(reserves(p, h)[0], "simple");
+  const laser = completer({ precision: "lidar", surface: 2000, places: 100, arbres: 12, couvert: 0, releve: 100, files: [[5.9, 45.6, 100, 900]], point: [5.9, 45.6] });
+  assert.equal(laser.arbres, 12);
+  assert.ok(!reserves(laser, h).includes("simple"));
 });

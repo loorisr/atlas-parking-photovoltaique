@@ -1,5 +1,5 @@
 import * as maplibre from "./vendor/maplibre-gl.mjs";
-import { LOI, contourFile, echeance, filesEquipees, partMax, placesPour, reserves, simuler } from "./regles.js";
+import { LOI, completer, contourFile, echeance, filesEquipees, partMax, placesPour, reserves, simuler } from "./regles.js";
 
 const $ = (s) => document.querySelector(s);
 // L'espace fine insécable de Intl manque dans la police : on prend l'espace insécable
@@ -8,16 +8,21 @@ const nombre = (v, d = 0) => new Intl.NumberFormat("fr-FR", { maximumFractionDig
 const GEOCODAGE = "https://data.geopf.fr/geocodage";
 const TEINTES = { 2026: "#f0562b", 2028: "#ffc42e", aucune: "#b9b6c6" };
 const ZOOM_CONTOUR = 13.5;
+const METROPOLE = [-5.3, 41.2, 9.8, 51.2]; // l’IGN n’a pas d’image au-delà
 const ORIENTATIONS = ["le nord", "le nord-est", "l’est", "le sud-est", "le sud", "le sud-ouest", "l’ouest", "le nord-ouest"];
 
 const petitEcran = matchMedia("(max-width: 800px)");
 const sansMouvement = matchMedia("(prefers-reduced-motion: reduce)");
 
-let donnees;
+let france; // index : départements et un point par parking
 let hypotheses;
-let parkings; // Map : numéro → propriétés
 let carte;
 let choisi = null;
+let ouvert = null; // rang du département affiché dans le volet, ou null pour toute la France
+const parkings = new Map(); // numéro → propriétés, pour les départements déjà chargés
+const contours = []; // leurs contours, pour la carte
+const departements = new Map(); // rang → promesse du fichier du département
+let rangs; // Map : numéro → rang du département
 
 async function lire(url) {
   const r = await fetch(url);
@@ -37,80 +42,141 @@ function annoncer(texte, durable = false) {
 
 async function demarrer() {
   try {
-    donnees = await lire("data/parkings.json");
+    france = await lire("data/france.json");
   } catch (e) {
-    annoncer("Le fichier data/parkings.json manque. Lancez l’outil de calcul pour le produire.", true);
+    annoncer("Le fichier data/france.json manque. Lancez l’outil de calcul pour le produire.", true);
     throw e;
   }
-  hypotheses = donnees.hypotheses;
-  parkings = new Map(donnees.parkings.features.map((f) => {
-    f.properties.echeance = echeance(f.properties.surface);
-    return [f.id, { id: f.id, ...f.properties }];
-  }));
-  document.title = `Atlas parking photovoltaïque – ${donnees.nom}`;
-  $("#territoire").textContent = `Prototype, ${donnees.nom}`;
+  hypotheses = france.hypotheses;
+  rangs = new Map(france.points.id.map((id, i) => [id, france.points.dep[i]]));
+  afficherMethode();
   afficherTerritoire();
   creerCarte();
+  brancherTerritoire();
   brancherRecherche();
   brancherFiche();
 }
+
+/** Charge un département, une seule fois : ses parkings, ses communes et ses contours pour la carte. */
+function charger(rang) {
+  if (!departements.has(rang)) {
+    const lecture = lire(`data/dep/${france.departements[rang].code}.json`).then((d) => {
+      for (const f of d.parkings.features) {
+        const p = f.properties;
+        p.echeance = echeance(p.surface);
+        parkings.set(f.id, completer({ id: f.id, ...p, precision: d.precision, annees: d.annees, rang, nomCommune: d.communes[p.commune], forme: f.geometry }));
+        contours.push({ type: "Feature", id: f.id, properties: { echeance: p.echeance, surface: p.surface }, geometry: f.geometry });
+      }
+      carte.getSource("parkings").setData({ type: "FeatureCollection", features: contours });
+      return d;
+    });
+    lecture.catch(() => departements.delete(rang)); // un échec de réseau ne doit pas rester en mémoire
+    departements.set(rang, lecture);
+  }
+  return departements.get(rang);
+}
+
+const ECHEC = "Ce département ne se charge pas. Vérifiez votre connexion, puis réessayez.";
 
 function chiffres(cible, liste) {
   $(cible).innerHTML = liste.map(([v, u, l]) => `<div><dt>${l}</dt><dd>${v}${u ? ` <small>${u}</small>` : ""}</dd></div>`).join("");
 }
 
+const somme = (liste) => liste.reduce((a, b) => a + b, 0);
 /** Production si chaque parking concerné couvre la moitié de sa surface, ou tout ce qui tient. */
 const obligation = (p) => simuler(p, placesPour(p, LOI.part, hypotheses), hypotheses);
 
-function afficherTerritoire() {
-  const tous = [...parkings.values()];
-  const concernes = tous.filter((p) => p.echeance !== "aucune");
+let lignes = []; // départements ou communes du volet : { nom, n, gwh, aller }
+
+function afficherTerritoire(communes = []) {
+  const deps = ouvert === null ? france.departements : [france.departements[ouvert]];
+  const laser = deps.filter((d) => d.precision === "lidar");
+  $("#retour-france").hidden = ouvert === null;
+  $("#territoire").textContent = ouvert === null ? "Prototype, France métropolitaine" : `Prototype, ${deps[0].nom}`;
+  document.title = `Atlas parking photovoltaïque – ${ouvert === null ? "France" : deps[0].nom}`;
+  chiffres("#bilan", [
+    [nombre(somme(deps.map((d) => d.n[0] + d.n[1]))), "", "parkings concernés"],
+    ...puissance(somme(deps.map((d) => d.mwc))),
+    ...energie(somme(deps.map((d) => d.gwh))),
+  ]);
+  $("#precision").textContent = laser.length === deps.length
+    ? "Calculé avec le relevé laser : arbres, bâtiments voisins et ombrières déjà posées sont pris en compte."
+    : `Estimation haute : les arbres, les bâtiments voisins et les ombrières déjà posées ne sont pas pris en compte${laser.length ? `, sauf en ${laser.map((d) => d.nom).join(", ")}` : ""}.`;
+  document.querySelectorAll("#filtres label").forEach((l, k) => {
+    l.querySelector("i").style.background = TEINTES[l.querySelector("input").value];
+    l.querySelector("b").textContent = nombre(somme(deps.map((d) => d.n[k])));
+  });
+  $("#quoi").textContent = ouvert === null ? "par département" : "par commune";
+  lignes = ouvert === null
+    ? deps.map((d, k) => ({ nom: d.nom, n: d.n[0] + d.n[1], gwh: d.gwh, aller: () => ouvrir(k) }))
+    : communes;
+  lignes = lignes.filter((l) => l.n).sort((a, b) => b.gwh - a.gwh);
+  lister(lignes.length > 12 ? 8 : lignes.length);
+  $("#plus").textContent = `Voir les ${lignes.length} ${ouvert === null ? "départements" : "communes"}`;
+}
+
+const puissance = (mwc) => [mwc >= 10000 ? [nombre(mwc / 1000, 1), "GWc", "installables"] : [nombre(mwc), "MWc", "installables"]];
+const energie = (gwh) => [gwh >= 10000 ? [nombre(gwh / 1000, 1), "TWh", "par an"] : [nombre(gwh), "GWh", "par an"]];
+
+function lister(visibles) {
+  $("#communes").innerHTML = lignes.slice(0, visibles).map((c, i) => `<li><button type="button" data-ligne="${i}" style="--part:${(100 * c.gwh) / lignes[0].gwh}%">
+    <span>${c.nom} <small>${nombre(c.n)} parking${c.n > 1 ? "s" : ""}</small></span><span>${nombre(c.gwh, c.gwh < 100 ? 1 : 0)}</span><i></i></button></li>`).join("");
+  $("#plus").hidden = visibles >= lignes.length;
+}
+
+function parCommune(rang) {
   const communes = new Map();
-  let kwc = 0, kwh = 0;
-  for (const p of concernes) {
-    const s = obligation(p);
-    kwc += s.kwc;
-    kwh += s.kwh;
-    const c = communes.get(p.commune) ?? { nom: donnees.communes[p.commune], n: 0, kwh: 0, points: [] };
+  for (const p of parkings.values()) {
+    if (p.rang !== rang || p.echeance === "aucune") continue;
+    const c = communes.get(p.commune) ?? { nom: p.nomCommune, n: 0, gwh: 0, points: [] };
     c.n += 1;
-    c.kwh += s.kwh;
+    c.gwh += obligation(p).kwh / 1e6;
     c.points.push(p.point);
     communes.set(p.commune, c);
   }
-  chiffres("#bilan", [
-    [nombre(concernes.length), "", "parkings concernés"],
-    [nombre(kwc / 1000), "MWc", "installables"],
-    [nombre(kwh / 1e6), "GWh", "par an"],
-  ]);
-  document.querySelectorAll("#filtres label").forEach((l) => {
-    const cle = l.querySelector("input").value;
-    l.querySelector("i").style.background = TEINTES[cle];
-    l.querySelector("b").textContent = nombre(tous.filter((p) => p.echeance === cle).length);
-  });
+  for (const c of communes.values()) c.aller = () => cadrer(boite(c.points), 50, 16);
+  return [...communes.values()];
+}
 
-  const tri = [...communes.values()].sort((a, b) => b.kwh - a.kwh);
-  const lister = (visibles) => {
-    $("#communes").innerHTML = tri.slice(0, visibles).map((c, i) => `<li><button type="button" data-commune="${i}" style="--part:${(100 * c.kwh) / tri[0].kwh}%">
-      <span>${c.nom} <small>${nombre(c.n)} parking${c.n > 1 ? "s" : ""}</small></span><span>${nombre(c.kwh / 1e6, 1)}</span><i></i></button></li>`).join("");
-    $("#plus").hidden = visibles >= tri.length;
-  };
-  lister(tri.length > 12 ? 8 : tri.length);
-  $("#plus").textContent = `Voir les ${tri.length} communes`;
-  $("#plus").addEventListener("click", () => { lister(tri.length); $("#communes li:nth-child(9) button").focus(); });
+/** Affiche un département dans le volet. `bouger` cadre aussi la carte dessus. */
+async function ouvrir(rang, bouger = true) {
+  const [o, s, e, n] = france.departements[rang].bornes;
+  if (bouger) cadrer([[o, s], [e, n]], 24);
+  try {
+    await charger(rang);
+  } catch {
+    annoncer(ECHEC);
+    return;
+  }
+  ouvert = rang;
+  noter("dep", france.departements[rang].code);
+  carte.getSource("hors").setData(dehors(france.departements[rang].contour));
+  afficherTerritoire(parCommune(rang));
+}
+
+function brancherTerritoire() {
+  $("#plus").addEventListener("click", () => { lister(lignes.length); $("#communes li:nth-child(9) button").focus(); });
   $("#communes").addEventListener("click", (ev) => {
     const bouton = ev.target.closest("button");
     if (!bouton) return;
-    const [lons, lats] = [0, 1].map((k) => tri[bouton.dataset.commune].points.map((p) => p[k]));
     if (petitEcran.matches) scrollTo({ top: 0 });
-    carte.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
-      { padding: 50, maxZoom: 16, animate: !sansMouvement.matches });
+    lignes[bouton.dataset.ligne].aller();
   });
+  $("#retour-france").addEventListener("click", () => {
+    ouvert = null;
+    noter("dep", null);
+    carte.getSource("hors").setData(dehors(france.contour));
+    afficherTerritoire();
+    cadrer(boiteFrance(), 24);
+    $("#contenu").focus({ preventScroll: true });
+  });
+}
 
-  const date = new Date(donnees.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
+function afficherMethode() {
+  const date = new Date(france.date).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" });
   $("#mise-a-jour").textContent = `Calcul du ${date}.`;
   $("[data-inclinaison]").textContent = `${nombre(hypotheses.inclinaison)}°`;
   $("[data-wc]").textContent = `${nombre(hypotheses.wc_m2)} Wc`;
-  $("[data-annees]").textContent = `de ${hypotheses.annees[0]} à ${hypotheses.annees[1]}`;
   $("[data-pertes]").textContent = `${nombre((1 - hypotheses.ratio_performance) * 100)} %`;
 }
 
@@ -122,15 +188,15 @@ function wmts(couche, format) {
 }
 
 function creerCarte() {
-  const [o, s, e, n] = donnees.bornes;
-  const source = "© <a href='https://geoservices.ign.fr/'>IGN</a>, <a href='https://www.cmsaf.eu/'>EUMETSAT</a>";
+  const [[o, s], [e, n]] = boiteFrance();
+  const source = "© <a href='https://geoservices.ign.fr/'>IGN</a>, <a href='https://www.cmsaf.eu/'>EUMETSAT</a>, <a href='https://www.copernicus.eu/'>Copernicus</a>";
   const vide = { type: "FeatureCollection", features: [] };
-  const polygones = donnees.contour.type === "Polygon" ? [donnees.contour.coordinates] : donnees.contour.coordinates;
-  const monde = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
-  const points = donnees.parkings.features.map((f) => ({
-    type: "Feature", id: f.id, properties: { echeance: f.properties.echeance, surface: f.properties.surface },
-    geometry: { type: "Point", coordinates: f.properties.point },
+  const { id, lon, lat, surface } = france.points;
+  const points = id.map((num, i) => ({
+    type: "Feature", id: num, properties: { echeance: echeance(surface[i]), surface: surface[i] },
+    geometry: { type: "Point", coordinates: [lon[i], lat[i]] },
   }));
+  const limites = france.departements.map((d) => ({ type: "Feature", properties: {}, geometry: d.contour }));
   const teinte = ["match", ["get", "echeance"], "2026", TEINTES[2026], "2028", TEINTES[2028], TEINTES.aucune];
   const rayon = (min, max) => ["interpolate", ["linear"], ["sqrt", ["get", "surface"]], 22, min, 180, max];
 
@@ -151,12 +217,13 @@ function creerCarte() {
     style: {
       version: 8,
       sources: {
-        photo: { type: "raster", tiles: [wmts("HR.ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg")], tileSize: 256, maxzoom: 19, attribution: source },
-        plan: { type: "raster", tiles: [wmts("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png")], tileSize: 256, maxzoom: 19, attribution: source },
-        parkings: { type: "geojson", data: donnees.parkings },
+        photo: { type: "raster", tiles: [wmts("HR.ORTHOIMAGERY.ORTHOPHOTOS", "image/jpeg")], tileSize: 256, minzoom: 6, maxzoom: 19, bounds: METROPOLE, attribution: source },
+        plan: { type: "raster", tiles: [wmts("GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2", "image/png")], tileSize: 256, maxzoom: 19, bounds: METROPOLE, attribution: source },
+        parkings: { type: "geojson", data: vide },
         points: { type: "geojson", data: { type: "FeatureCollection", features: points } },
         ombrieres: { type: "geojson", data: vide },
-        hors: { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [monde, ...polygones.map((p) => p[0])] } } },
+        hors: { type: "geojson", data: dehors(france.contour) },
+        limites: { type: "geojson", data: { type: "FeatureCollection", features: limites } },
       },
       layers: [
         { id: "fond", type: "background", paint: { "background-color": "#16141c" } },
@@ -169,13 +236,13 @@ function creerCarte() {
         },
         { id: "plan", type: "raster", source: "plan", layout: { visibility: "none" }, paint: { "raster-saturation": -0.7 } },
         { id: "hors", type: "fill", source: "hors", paint: { "fill-color": "#0f0c18", "fill-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.82, 15, 0.5] } },
-        { id: "limite", type: "line", source: "hors", paint: { "line-color": "#ffffff", "line-opacity": 0.7, "line-width": 1.5 } },
+        { id: "limites", type: "line", source: "limites", paint: { "line-color": "#ffffff", "line-opacity": ["interpolate", ["linear"], ["zoom"], 5, 0.35, 9, 0.7], "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.6, 9, 1.5] } },
         {
           id: "points", type: "circle", source: "points", maxzoom: ZOOM_CONTOUR,
           layout: { "circle-sort-key": ["get", "surface"] },
           paint: {
-            "circle-color": teinte, "circle-stroke-color": "#16141c", "circle-stroke-width": 1,
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, rayon(1.5, 7), 13, rayon(4, 16)],
+            "circle-color": teinte, "circle-stroke-color": "#16141c", "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 5, 0, 8, 1],
+            "circle-radius": ["interpolate", ["linear"], ["zoom"], 4, rayon(0.15, 1.3), 5.5, rayon(0.4, 3), 8, rayon(1.5, 7), 13, rayon(4, 16)],
           },
         },
         {
@@ -205,7 +272,7 @@ function creerCarte() {
   const degager = () => carte.setPadding(petitEcran.matches ? { top: 72, bottom: 24, left: 0, right: 0 } : { top: 0, bottom: 0, left: 432, right: 0 });
   petitEcran.addEventListener("change", degager);
   degager();
-  if (!ancre.has("carte")) carte.fitBounds(donnees.bornes, { padding: 24, animate: false });
+  if (!ancre.has("carte")) carte.fitBounds(boiteFrance(), { padding: 24, animate: false });
 
   for (const couche of ["points", "parkings"]) {
     carte.on("mouseenter", couche, () => { carte.getCanvas().style.cursor = "pointer"; });
@@ -228,13 +295,47 @@ function creerCarte() {
     for (const c of ["points", "parkings", "contours"]) carte.setFilter(c, ["in", ["get", "echeance"], ["literal", visibles]]);
   });
 
-  const partage = Number(ancre.get("parking"));
-  if (parkings.has(partage)) carte.once("load", () => choisir(partage));
+  // Les contours des parkings arrivent quand on s'approche
+  const approcher = () => {
+    if (carte.getZoom() < ZOOM_CONTOUR - 1) return;
+    const vue = carte.getBounds();
+    france.departements.forEach(({ bornes: [xa, ya, xb, yb] }, rang) => {
+      if (xa < vue.getEast() && xb > vue.getWest() && ya < vue.getNorth() && yb > vue.getSouth()) charger(rang).catch(() => annoncer(ECHEC));
+    });
+  };
+  carte.on("moveend", approcher);
+
+  carte.once("load", () => {
+    approcher();
+    const dep = france.departements.findIndex((d) => d.code === ancre.get("dep"));
+    if (dep >= 0) ouvrir(dep, !ancre.has("carte"));
+    const partage = Number(ancre.get("parking"));
+    if (rangs.has(partage)) choisir(partage);
+  });
 }
 
-function noterDansLAdresse(id) {
+/** Tout ce qui est hors d'un contour, à assombrir. */
+function dehors(contour) {
+  const monde = [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]];
+  const polygones = contour.type === "Polygon" ? [contour.coordinates] : contour.coordinates;
+  return { type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [monde, ...polygones.map((p) => p[0])] } };
+}
+
+function boite(points) {
+  const [lons, lats] = [0, 1].map((k) => points.map((p) => p[k]));
+  return [[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]];
+}
+
+const boiteFrance = () => boite(france.departements.flatMap(({ bornes: [o, s, e, n] }) => [[o, s], [e, n]]));
+
+function cadrer(bornes, padding, maxZoom = 19) {
+  carte.fitBounds(bornes, { padding, maxZoom, duration: sansMouvement.matches ? 0 : 1200 });
+}
+
+/** Note le département ou le parking affiché dans l'adresse de la page, pour pouvoir la partager. */
+function noter(cle, valeur) {
   const p = new URLSearchParams(location.hash.slice(1));
-  if (id) p.set("parking", id); else p.delete("parking");
+  if (valeur) p.set(cle, valeur); else p.delete(cle);
   history.replaceState(null, "", `#${decodeURIComponent(p)}`);
 }
 
@@ -247,6 +348,7 @@ const VERDICTS = {
 };
 
 const RESERVES = {
+  simple: () => "Estimation haute, sans relevé laser : des arbres, un bâtiment voisin ou des ombrières déjà posées réduiraient ce résultat.",
   seuil: () => "Sa surface est proche de 1 500 m² : une mesure sur place peut changer la réponse.",
   grand: () => "Sa surface est proche de 10 000 m² : une mesure sur place peut changer l’échéance.",
   arbres: (p) => `Les arbres couvrent ${p.arbres} % du contour. À partir de la moitié, bien répartis, ils peuvent dispenser d’ombrières.`,
@@ -255,15 +357,20 @@ const RESERVES = {
   releve: () => "Le relevé laser est incomplet ici : des arbres ou des ombrières ont pu échapper au calcul.",
 };
 
-function choisir(id) {
+async function choisir(id) {
+  try {
+    await charger(rangs.get(id));
+  } catch {
+    annoncer(ECHEC);
+    return;
+  }
   if (choisi) carte.setFeatureState({ source: "parkings", id: choisi.id }, { choisi: false });
   const p = choisi = parkings.get(id);
   carte.setFeatureState({ source: "parkings", id }, { choisi: true });
-  noterDansLAdresse(id);
+  noter("parking", id);
 
-  const commune = donnees.communes[p.commune];
   $("#titre").textContent = p.nom || "Parking";
-  $("#sous-titre").textContent = `${nombre(p.surface)} m², ${commune}`;
+  $("#sous-titre").textContent = `${nombre(p.surface)} m², ${p.nomCommune}`;
   // Le nom de la rue, sans numéro : l'adresse la plus proche peut être celle du voisin
   if (!p.nom) lire(`${GEOCODAGE}/reverse?lon=${p.point[0]}&lat=${p.point[1]}&index=address&limit=1`).then((r) => {
     const a = r.features[0]?.properties;
@@ -286,13 +393,13 @@ function choisir(id) {
 
   $("#releves").innerHTML = [
     ["Places qui tiennent sous des ombrières", nombre(p.places)],
-    ["Arbres", `${p.arbres} %`],
-    ["Toit ou étage", `${p.couvert} %`],
+    ...(p.precision === "lidar" ? [["Arbres", `${p.arbres} %`], ["Toit ou étage", `${p.couvert} %`]] : []),
     ...(p.places ? [["Ombrières penchées vers", ORIENTATIONS[Math.round(p.vers / 45) % 8]], ["Soleil reçu", `${nombre(p.irr)} kWh/m² par an`]] : []),
   ].map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("");
 
   $("#installation").hidden = !p.places;
   $("#impossible").hidden = Boolean(p.places);
+  $("#rectangles").hidden = p.precision !== "lidar" || !p.places;
   $("#part").max = p.places;
   $("#part").value = placesPour(p, LOI.part, hypotheses);
   afficherSimulation();
@@ -303,15 +410,7 @@ function choisir(id) {
   $("#contenu").scrollTop = 0;
   if (petitEcran.matches) scrollTo({ top: 0 });
   carte.resize();
-  cadrer(p);
-}
-
-function cadrer(p) {
-  const f = donnees.parkings.features.find((x) => x.id === p.id);
-  const xy = f.geometry.coordinates.flat(f.geometry.type === "Polygon" ? 1 : 2);
-  const [lons, lats] = [0, 1].map((k) => xy.map((c) => c[k]));
-  carte.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]],
-    { padding: petitEcran.matches ? 24 : 70, maxZoom: 19, duration: sansMouvement.matches ? 0 : 1200 });
+  cadrer(boite(p.forme.coordinates.flat(p.forme.type === "Polygon" ? 1 : 2)), petitEcran.matches ? 24 : 70);
 }
 
 function afficherSimulation() {
@@ -336,7 +435,8 @@ function afficherSimulation() {
   ]);
   carte.getSource("ombrieres")?.setData({
     type: "FeatureCollection",
-    features: filesEquipees(p, places).map((f) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [contourFile(f, p.axe, hypotheses)] } })),
+    // Sans relevé laser, on ne sait pas où sont les arbres : dessiner des files tromperait
+    features: p.precision !== "lidar" ? [] : filesEquipees(p, places).map((f) => ({ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [contourFile(f, p.axe, hypotheses)] } })),
   });
 }
 
@@ -344,7 +444,7 @@ function quitter() {
   carte.setFeatureState({ source: "parkings", id: choisi.id }, { choisi: false });
   carte.getSource("ombrieres").setData({ type: "FeatureCollection", features: [] });
   choisi = null;
-  noterDansLAdresse(null);
+  noter("parking", null);
   $("#fiche").hidden = true;
   $("#accueil").hidden = false;
   document.body.classList.remove("parking");
@@ -371,7 +471,6 @@ function brancherFiche() {
 function brancherRecherche() {
   const champ = $("#adresse");
   const liste = $("#propositions");
-  const departements = [...new Set(Object.keys(donnees.communes).map((c) => c.slice(0, c.startsWith("97") ? 3 : 2)))];
   let resultats = [];
   let actif = -1;
   let attente;
@@ -389,7 +488,7 @@ function brancherRecherche() {
     const moi = ++numero;
     if (texte.length < 3) { resultats = []; fermer(); return; }
     const { lat, lng } = carte.getCenter();
-    const r = await lire(`${GEOCODAGE}/search?${new URLSearchParams({ q: texte, limit: 6, autocomplete: 1, index: "address", lat, lon: lng, depcode: departements.join(",") })}`);
+    const r = await lire(`${GEOCODAGE}/search?${new URLSearchParams({ q: texte, limit: 6, autocomplete: 1, index: "address", lat, lon: lng })}`);
     if (moi !== numero) return;
     resultats = r.features;
     liste.replaceChildren(...resultats.map((f, i) => {
@@ -403,7 +502,7 @@ function brancherRecherche() {
     liste.hidden = !resultats.length;
     champ.setAttribute("aria-expanded", String(resultats.length > 0));
     surligner(-1);
-    annoncer(resultats.length ? "" : `Aucune adresse trouvée en ${donnees.nom}.`);
+    annoncer(resultats.length ? "" : "Aucune adresse trouvée.");
   }
   const chercherSansEchec = () => chercher().catch(() => {
     annoncer("La recherche d’adresse ne répond pas. Vous pouvez naviguer directement sur la carte.");

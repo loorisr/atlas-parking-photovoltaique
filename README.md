@@ -1,8 +1,20 @@
 # Atlas parking photovoltaïque
 
-Prototype : quels parkings de Savoie sont probablement concernés par l'obligation d'ombrières solaires, et que pourraient-ils produire ?
+Prototype : quels parkings de France métropolitaine sont probablement concernés par l'obligation d'ombrières solaires, et que pourraient-ils produire ?
 
 La carte montre les parkings de surface de 500 m² et plus, colorés selon leur échéance. Chaque fiche donne la puissance, la production et les places ombragées, avec un curseur pour choisir la part du parking à couvrir.
+
+Deux précisions cohabitent :
+
+| | Estimation haute | Calcul complet |
+|---|---|---|
+| Où | toute la métropole | Savoie, pour l'instant |
+| Arbres, bâtiments voisins, ombrières déjà posées | ignorés | lus dans le relevé laser LiDAR HD |
+| Ombre des montagnes | oui (Copernicus GLO-30) | oui (BD ALTI, puis GLO-30) |
+| Ensoleillement | ERA5, 2012 à 2021 | SARAH-3, 2014 à 2023 |
+| Files dessinées sur la carte | non | oui |
+
+En Savoie, où les deux existent, l'estimation haute dépasse le calcul complet de 14 % au total. L'écart est de 6 % pour un parking médian, et de plus de 20 % pour un parking sur quatre.
 
 ## Voir le site
 
@@ -20,14 +32,18 @@ puis ouvrez <http://localhost:8000>. Les photos aériennes et la recherche d'adr
 cd outil
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e ".[dev]"
-atlas-parking territoires/savoie.toml
+atlas-parking france                       # estimation haute, toute la métropole
+atlas-parking france --departements 74 2A  # ces départements seulement
+atlas-parking territoires/savoie.toml      # calcul complet d'un département
 ```
 
-Le résultat est écrit dans `site/data/parkings.json`. Les téléchargements restent dans `outil/cache`, donc un calcul interrompu reprend où il en était. Pour un autre territoire, copiez `territoires/savoie.toml` et changez le département.
+Chaque commande écrit un fichier par département dans `site/data/dep/`, puis refait l'index `site/data/france.json`. Un calcul complet n'est jamais remplacé par une estimation haute. Pour passer un autre département au calcul complet, copiez `territoires/savoie.toml` et changez le département.
+
+Les téléchargements restent dans `outil/cache` : un calcul interrompu reprend où il en était. Pour la France, comptez environ 6,5 Go de cache, surtout du relief.
 
 Le climat, le relief, les relevés laser et le calcul des ombres viennent de l'outil de [l'atlas des toits](https://github.com/loorisr/atlas-toit-photovoltaique), installé à une version précise (voir `outil/pyproject.toml`).
 
-## Méthode
+## Méthode du calcul complet
 
 1. **Contours** : parkings de la BD TOPO de l'IGN, sans les parkings souterrains ou couverts.
 2. **Occupation** : le relevé laser LiDAR HD au pas de 50 cm sépare ce qui dépasse 3 m en deux groupes. Une surface lisse de 30 m² ou plus est un toit (ombrière, auvent, bâtiment) ; le reste est compté comme arbre.
@@ -40,9 +56,11 @@ Le climat, le relief, les relevés laser et le calcul des ombres viennent de l'o
 - **« Probablement concerné » n'est pas un avis juridique.** La surface de la loi exclut les espaces verts et les zones de livraison, et peut réunir des contours voisins. Les parkings en concession suivent la date de leur contrat. Des délais et des dispenses existent.
 - Le tracé réel des places n'est pas connu : l'implantation est indicative.
 - Un auvent sans panneaux ressemble à une ombrière solaire, un poids lourd garé peut passer pour un arbre, et un parking en étage pour un toit. Un contour couvert à plus de 60 % est écarté.
+- Les très grands contours sont souvent des aires de stockage (véhicules neufs, camions, terminal de port), que la loi ne vise pas forcément.
 - Certains contours de la BD TOPO sont anciens : un bâtiment a pu remplacer une partie du parking.
 - Le budget, le raccordement, la neige et le sol ne sont pas étudiés.
-- La BD TOPO convient bien en Savoie. En Haute-Savoie, plus de la moitié de ses parkings ont un contour « fictif » : il faudra une autre source, par exemple OpenStreetMap.
+- Environ 31 000 parkings, soit plus d'un sur trois, n'ont pas de vrai contour dans la BD TOPO : un simple carré de 25 m². Ils manquent sur le site. La Haute-Savoie est très touchée, avec plus de la moitié de ses parkings. Il faudra une autre source, par exemple OpenStreetMap.
+- ERA5 a une maille de 25 km. Dans les Alpes, il s'écarte du satellite de moins de 5 % en sept points sur huit, et de 10 % au plus.
 
 ## Tests
 

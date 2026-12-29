@@ -15,6 +15,7 @@ const proche = (surface, seuil) => Math.abs(surface - seuil) <= INCERTITUDE * se
 /** Points qui peuvent changer la conclusion pour ce parking. Renvoie des clés, traduites en phrases par la page. */
 export function reserves(p, hypotheses) {
   const cles = [];
+  if (p.precision === "simple") cles.push("simple");
   if (proche(p.surface, LOI.seuil)) cles.push("seuil");
   if (proche(p.surface, LOI.grand)) cles.push("grand");
   if (p.arbres >= 50) cles.push("arbres");
@@ -23,6 +24,11 @@ export function reserves(p, hypotheses) {
   if (echeance(p.surface) !== "aucune" && partMax(p, hypotheses) + p.couvert / 100 < LOI.part) cles.push("place");
   if (p.releve < 90) cles.push("releve");
   return cles;
+}
+
+/** Une estimation sans relevé laser ne connaît ni arbres, ni toits, ni détail des files : le parking compte pour une seule. */
+export function completer(p) {
+  return { arbres: 0, couvert: 0, releve: 100, files: [[...p.point, p.places, p.irr]], ...p };
 }
 
 const surfacePlace = (hypotheses) => hypotheses.place[0] * hypotheses.place[1];
