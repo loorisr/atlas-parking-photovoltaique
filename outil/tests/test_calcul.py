@@ -1,5 +1,6 @@
 """Chaîne complète sur un parking fictif, avec un climat simple et sans réseau."""
 
+import dataclasses
 import json
 
 import numpy as np
@@ -48,6 +49,17 @@ def test_un_parking_degage_recoit_l_ensoleillement_du_plan(ctx):
     assert r["surface"] == 2520 and r["arbres"] == r["couvert"] == 0 and r["releve"] == 100
     assert r["places"] == sum(f[2] for f in r["files"]) and r["places"] * 12.5 < r["surface"]
     assert 90 <= r["vers"] <= 270  # penché vers le sud
+
+
+def test_sans_releve_le_parking_garde_l_altitude_du_relief(ctx):
+    geo = shapely.box(X, Y, X + 60, Y + 42)
+    vide = np.full_like(plat(ctx, geo), -9999)
+    plateau = (np.full((400, 400), 300.0, "f4"), *ctx.relief[1:])
+    r = calcul.traiter(dataclasses.replace(ctx, relief=plateau), parking(geo), vide, vide)
+    lieu = ctx.communes[0]
+    attendu = soleil.plan_degage(lieu.climat, calcul.INCLINAISON, r["vers"], ctx.p.albedo).sum()
+    assert r["irr"] == pytest.approx(attendu, rel=0.01)  # et non enterré sous le plateau
+    assert r["releve"] == r["arbres"] == r["couvert"] == 0
 
 
 def test_un_immeuble_au_sud_fait_de_l_ombre_et_classe_les_files(ctx):

@@ -51,8 +51,10 @@ def traiter(ctx, parking: dict, surface: np.ndarray, terrain: np.ndarray) -> dic
     x, y, file = ombrieres.centres(pose)
     i, j = np.round((y0 - y) / PAS).astype(int), np.round((x - x0) / PAS).astype(int)
     sol = terrain[i, j].astype(np.float64)
-    if (sol < -500).any():
-        sol[sol < -500] = np.median(terrain[terrain > -500]) if (terrain > -500).any() else 0.0
+    if (sol < -500).any():  # relevé absent, par exemple autour d'un site sensible
+        z, xg, yh, pas = ctx.relief
+        sol[sol < -500] = (np.median(terrain[terrain > -500]) if (terrain > -500).any()
+                           else z[int((yh - centre.y) / pas), int((centre.x - xg) / pas)])
     alt = sol + HAUTEUR_OMBRIERE
     vers = meilleure_pente(lieu.climat, pose["azimut"] + lieu.convergence, p.albedo)
     pente, a = np.tan(np.radians(INCLINAISON)), np.radians(vers - lieu.convergence)

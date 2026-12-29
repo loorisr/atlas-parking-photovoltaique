@@ -354,7 +354,7 @@ const RESERVES = {
   arbres: (p) => `Les arbres couvrent ${p.arbres} % du contour. À partir de la moitié, bien répartis, ils peuvent dispenser d’ombrières.`,
   couvert: (p) => `Le relevé montre un toit ou un étage sur ${p.couvert} % du contour. Des ombrières solaires comptent dans l’obligation ; un bâtiment ou un parking à étages change la surface à retenir.`,
   place: (p) => `L’implantation type ne couvre que ${nombre(100 * partMax(p, hypotheses))} % du parking, sous la moitié demandée. Il faudrait couvrir aussi des allées, ou ajouter des arbres.`,
-  releve: () => "Le relevé laser est incomplet ici : des arbres ou des ombrières ont pu échapper au calcul.",
+  releve: (p) => `Le relevé laser ${p.releve ? "est incomplet" : "manque"} ici : des arbres, un bâtiment voisin ou des ombrières ont pu échapper au calcul.`,
 };
 
 async function choisir(id) {
@@ -393,7 +393,7 @@ async function choisir(id) {
 
   $("#releves").innerHTML = [
     ["Places qui tiennent sous des ombrières", nombre(p.places)],
-    ...(p.precision === "lidar" ? [["Arbres", `${p.arbres} %`], ["Toit ou étage", `${p.couvert} %`]] : []),
+    ...(p.precision === "lidar" && p.releve ? [["Arbres", `${p.arbres} %`], ["Toit ou étage", `${p.couvert} %`]] : []),
     ...(p.places ? [["Ombrières penchées vers", ORIENTATIONS[Math.round(p.vers / 45) % 8]], ["Soleil reçu", `${nombre(p.irr)} kWh/m² par an`]] : []),
     ["Contour", p.osm ? "OpenStreetMap" : "IGN"],
   ].map(([l, v]) => `<div><dt>${l}</dt><dd>${v}</dd></div>`).join("");
