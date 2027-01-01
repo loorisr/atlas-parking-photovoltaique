@@ -4,6 +4,12 @@ Prototype : quels parkings de France métropolitaine sont probablement concerné
 
 La carte montre les parkings de surface de 500 m² et plus, colorés selon leur échéance. Chaque fiche donne la puissance, la production et les places ombragées, avec un curseur pour choisir la part du parking à couvrir.
 
+**[Ouvrir l'atlas](https://loorisr.github.io/atlas-parking-photovoltaique/)**
+
+![Carte de France des parkings probablement concernés, colorés selon leur échéance](site/apercu.jpg)
+
+![Fiche du parking de la Grande Motte, à Tignes, avec une implantation type d'ombrières](captures/fiche.jpg)
+
 Deux précisions cohabitent :
 
 | | Estimation haute | Calcul complet |
@@ -53,11 +59,22 @@ Le climat, le relief, les relevés laser et le calcul des ombres viennent de l'o
 2. **Occupation** : le relevé laser LiDAR HD au pas de 50 cm sépare ce qui dépasse 3 m en deux groupes. Une surface lisse de 30 m² ou plus est un toit (ombrière, auvent, bâtiment) ; le reste est compté comme arbre.
 3. **Implantation** : des files de places de 2,5 × 5 m, dos à dos, séparées par des allées de 6 m. L'outil essaie les directions des grands côtés du parking et tous les décalages. Une place où une voiture était garée pendant le relevé compte double, ce qui aide à retrouver les vraies rangées.
 4. **Production** : ombrières à 4 m du sol, penchées de 10°, 210 Wc par m², 20 % de pertes. L'ombre des arbres, des bâtiments et des montagnes est calculée place par place.
-5. **Échéance** : d'après la seule surface du contour, selon l'article 40 de la loi APER. 1er juillet 2026 à partir de 10 000 m², 1er juillet 2028 au-dessus de 1 500 m².
+5. **Échéance** : d'après la seule surface du contour, selon l'article 40 de la loi APER. 1er juillet 2026 à partir de 10 000 m², 1er juillet 2028 au-dessus de 1 500 m². Ce sont les échéances de base : le site signale le report possible, mais ne sait pas qui l'a obtenu (voir *Report des échéances*).
+
+## Report des échéances
+
+Depuis la loi n° 2025-1129 du 26 novembre 2025, dite loi Huwart, le propriétaire peut obtenir un report s'il signe un contrat d'engagement avec acompte, puis un bon de commande :
+
+| Surface | Échéance de base | Échéance reportée | Contrat au plus tard le | Commande avant le |
+|---|---|---|---|---|
+| 10 000 m² et plus | 1er juillet 2026 | 1er janvier 2028 | 30 juin 2026 | 31 décembre 2026 |
+| plus de 1 500 m², moins de 10 000 m² | 1er juillet 2028 | 1er janvier 2030 | 30 juin 2027 | 31 décembre 2027 |
+
+Les panneaux doivent respecter les critères du décret n° 2026-842 du 7 septembre 2026. Sources : [Seban Avocats](https://www.seban-associes.avocat.fr/solarisation-des-parcs-de-stationnement-exterieurs-precisions-sur-les-conditions-permettant-le-report-des-echeances/) et [CMS](https://cms.law/en/fra/legal-updates/obligation-de-solarisation-des-parkings-exterieurs-les-conditions-du-report-des-echeances-precisees).
 
 ## Limites
 
-- **« Probablement concerné » n'est pas un avis juridique.** La surface de la loi exclut les espaces verts et les zones de livraison, et peut réunir des contours voisins. Les parkings en concession suivent la date de leur contrat. Des délais et des dispenses existent.
+- **« Probablement concerné » n'est pas un avis juridique.** La surface de la loi exclut les espaces verts et les zones de livraison, et peut réunir des contours voisins. Les parkings en concession suivent la date de leur contrat. Des reports et des dispenses existent.
 - Le tracé réel des places n'est pas connu : l'implantation est indicative.
 - Un auvent sans panneaux ressemble à une ombrière solaire, un poids lourd garé peut passer pour un arbre, et un parking en étage pour un toit. Un contour couvert à plus de 60 % est écarté.
 - Les très grands contours sont souvent des aires de stockage (véhicules neufs, camions, terminal de port), que la loi ne vise pas forcément.

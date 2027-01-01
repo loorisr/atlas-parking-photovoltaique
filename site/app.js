@@ -342,8 +342,8 @@ function noter(cle, valeur) {
 // ---------------------------------------------------------------- Fiche d'un parking
 
 const VERDICTS = {
-  2026: ["Probablement concerné depuis le 1er juillet 2026", "Il fait 10 000 m² ou plus. Le propriétaire a pu obtenir un délai ou une dispense."],
-  2028: ["Probablement concerné au 1er juillet 2028", "Il fait entre 1 500 et 10 000 m²."],
+  2026: ["Probablement concerné depuis le 1er juillet 2026", "Il fait 10 000 m² ou plus. L’échéance passe au 1er janvier 2028 si le propriétaire a signé un contrat avec acompte au plus tard le 30 juin 2026, puis commandé les panneaux avant le 31 décembre 2026. Il a aussi pu obtenir une dispense."],
+  2028: ["Probablement concerné au 1er juillet 2028", "Il fait entre 1 500 et 10 000 m². L’échéance passe au 1er janvier 2030 si le propriétaire signe un contrat avec acompte au plus tard le 30 juin 2027, puis commande les panneaux avant le 31 décembre 2027."],
   aucune: ["Sous le seuil de la loi", "L’obligation vise les parkings existants de plus de 1 500 m². Elle peut s’appliquer dès 500 m² si le parking est refait ou lié à un bâtiment neuf."],
 };
 
